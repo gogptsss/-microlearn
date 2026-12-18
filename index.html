@@ -126,6 +126,7 @@
       border-color: #4A8B6F !important;
     }
   </style>
+  <link rel="manifest" href="manifest.webmanifest" />
 </head>
 <body class="text-slate-800 font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-sage-100 selection:text-sage-700">
   <!-- 全屏艺术化 SVG 风景背景层 -->
@@ -1577,5 +1578,6 @@
 
     renderAll();
   </script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 </body>
 </html>

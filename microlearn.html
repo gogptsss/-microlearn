@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="轻学" />
+  <title>轻学 (MicroLearn) - 沉浸式技能学习</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 与中文字体回退 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#F2F7F4',
+              100: '#E2EEE7',
+              400: '#64A88B',
+              500: '#4A8B6F',
+              600: '#3B735B',
+              700: '#2E5B48',
+            },
+            amberwarm: {
+              50: '#FFF8ED',
+              100: '#FEEFD6',
+              400: '#EA9E3F',
+              500: '#D98A2B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 3D 翻转闪卡样式 */
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    /* 毛玻璃质感面板 */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+      transition: opacity 0.4s ease, border-color 0.4s ease, background-color 0.4s ease;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    /* 专注赏景模式：微隐多余内容与边框，让风景透出来 */
+    body.scenic-mode .glass-panel {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+    body.scenic-mode .scenic-dim {
+      opacity: 0.22;
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+    body.scenic-mode .scenic-dim:hover {
+      opacity: 1;
+    }
+
+    /* 音浪动画 */
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      transition: height 0.2s ease;
+    }
+    .eq-playing .eq-bar:nth-child(1) { animation: eqBounce 0.8s ease-in-out infinite; }
+    .eq-playing .eq-bar:nth-child(2) { animation: eqBounce 0.6s ease-in-out 0.2s infinite; }
+    .eq-playing .eq-bar:nth-child(3) { animation: eqBounce 0.9s ease-in-out 0.4s infinite; }
+    .eq-playing .eq-bar:nth-child(4) { animation: eqBounce 0.7s ease-in-out 0.1s infinite; }
+
+    /* 自定义柔和滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    .progress-fill { transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* 背景切换淡入淡出 */
+    #scenicBgLayer {
+      transition: opacity 0.6s ease;
+    }
+
+    /* 语音朗读脉冲动画 */
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.16); opacity: 0.72; }
+    }
+    .is-speaking {
+      animation: speakPulse 0.9s ease-in-out infinite;
+      background-color: #4A8B6F !important;
+      color: #ffffff !important;
+      border-color: #4A8B6F !important;
+    }
+  </style>
+</head>
+<body class="text-slate-800 font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-sage-100 selection:text-sage-700">
+  <!-- 全屏艺术化 SVG 风景背景层 -->
+  <div id="scenicBgLayer" class="fixed inset-0 -z-20 pointer-events-none"></div>
+  <!-- 柔和暗角叠加层，确保前景文字清晰易读 -->
+  <div class="fixed inset-0 -z-10 pointer-events-none bg-gradient-to-b from-slate-900/15 via-transparent to-slate-900/35"></div>
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-30 glass-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌标识 -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            轻学 <span class="text-[11px] font-semibold text-sage-700 bg-sage-50/90 px-2 py-0.5 rounded-full ml-1">沉浸版</span>
+          </h1>
+          <p class="text-[11px] text-slate-600 hidden sm:block">看大片、听轻音、赏风景，零压力掌握新技能</p>
+        </div>
+      </div>
+
+      <!-- 中部：绝美风景主题切换 + 赏景模式 -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div id="themeSwitcher" class="flex items-center gap-1 bg-white/60 p-1 rounded-xl border border-white/60 shadow-xs">
+          <!-- 动态渲染 4 套风景主题按钮 -->
+        </div>
+        <button id="toggleScenicModeBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/70 hover:bg-white text-slate-700 border border-white/60 transition cursor-pointer" title="开启后弱化面板，专注欣赏背景风景">
+          🖼️ 赏景模式
+        </button>
+      </div>
+
+      <!-- 右侧：背景轻音乐播放器 + 添加新技能 -->
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <!-- 迷你 Web Audio 轻音乐播放器 -->
+        <div class="flex items-center gap-2 bg-white/75 px-2.5 py-1.5 rounded-xl border border-white/70 shadow-xs">
+          <button id="musicPlayBtn" class="w-7 h-7 rounded-lg bg-sage-600 hover:bg-sage-700 text-white flex items-center justify-center transition cursor-pointer shrink-0" title="播放/暂停背景轻音乐" aria-label="播放或暂停背景轻音乐">
+            <svg id="musicPlayIcon" class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="musicPauseIcon" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <div id="musicEq" class="flex items-end gap-[2px] h-3.5 text-sage-600 shrink-0" aria-hidden="true">
+            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+          </div>
+          <select id="musicTrackSelect" class="text-xs font-medium bg-transparent text-slate-700 focus:outline-none cursor-pointer pr-1" aria-label="选择背景轻音乐">
+            <option value="piano">🎹 舒缓钢琴和弦</option>
+            <option value="rain">☕ 雨夜咖啡馆</option>
+            <option value="forest">🍃 林间微风</option>
+          </select>
+          <input id="musicVolume" type="range" min="0" max="100" value="45" class="w-14 h-1 accent-sage-600 cursor-pointer hidden md:block" title="音量调节" aria-label="音量调节" />
+        </div>
+
+        <button id="openAddSkillBtn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>新技能</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <!-- 顶部激励统计面板 -->
+    <section aria-label="学习激励面板" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 scenic-dim">
+      <div class="glass-panel rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-amberwarm-50 text-amberwarm-500 flex items-center justify-center text-lg shrink-0">🔥</div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-600">当前连续学习</p>
+          <p class="text-xl font-bold text-slate-900"><span id="statStreak">1</span> <span class="text-xs font-normal text-slate-600">天</span></p>
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-sage-50 text-sage-600 flex items-center justify-center text-lg shrink-0">✨</div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-600">今日已掌握卡片</p>
+          <p class="text-xl font-bold text-slate-900"><span id="statMasteredToday">0</span> <span class="text-xs font-normal text-slate-600">张</span></p>
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg shrink-0">✅</div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-600">总完成微任务</p>
+          <p class="text-xl font-bold text-slate-900"><span id="statTotalTasksDone">0</span> <span class="text-xs font-normal text-slate-600">个</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 技能切换 + 模式切换（日常微学习 vs 影视情景剧场） -->
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="skillTabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+        <!-- 动态渲染技能标签 -->
+      </div>
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <div class="inline-flex p-1 rounded-xl glass-panel gap-1">
+          <button id="viewTabStudy" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-900 text-white shadow-xs">
+            📚 微任务 & 闪卡
+          </button>
+          <button id="viewTabCinema" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-700 hover:bg-white/70">
+            🎬 影视情景剧场
+          </button>
+        </div>
+        <div id="activeSkillMeta" class="text-xs text-slate-700 hidden lg:block"></div>
+      </div>
+    </section>
+
+    <!-- 视图 A：日常微任务 & 闪卡主动回忆 & 计时器 -->
+    <div id="studyView" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- 左侧栏：今日微任务清单 -->
+      <section class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>今日微任务</span>
+              <span id="taskCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sage-100 text-sage-700">0/0</span>
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">拆解成 5-10 分钟的小步子，轻松无负担</p>
+          </div>
+          <span id="taskProgressPercent" class="text-sm font-bold text-sage-700 tabular-nums">0%</span>
+        </div>
+
+        <div class="w-full h-2.5 bg-white/70 rounded-full overflow-hidden border border-slate-200/50">
+          <div id="taskProgressBar" class="progress-fill h-full bg-sage-500 rounded-full" style="width: 0%;"></div>
+        </div>
+
+        <ul id="taskList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></ul>
+
+        <form id="addTaskForm" class="flex gap-2 pt-2 border-t border-slate-200/60">
+          <input
+            id="newTaskInput"
+            type="text"
+            placeholder="新增一个小任务（如：跟读 3 句影视台词）"
+            class="flex-1 min-w-0 px-3.5 py-2 text-sm rounded-xl bg-white/80 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium shrink-0 transition cursor-pointer">
+            添加
+          </button>
+        </form>
+      </section>
+
+      <!-- 右侧栏：闪卡主动回忆 + 轻松专注计时器 -->
+      <div class="lg:col-span-7 space-y-5">
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">闪卡主动回忆</h2>
+              <p class="text-xs text-slate-600 mt-0.5">先回想答案，再点击卡片翻转验证</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="cardMasteryRate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">掌握率 0%</span>
+              <span id="cardIndexLabel" class="text-xs font-medium text-slate-600 tabular-nums">1 / 1</span>
+            </div>
+          </div>
+
+          <div id="flashcardContainer" class="perspective-1000 w-full h-56 sm:h-60 cursor-pointer select-none" role="button" tabindex="0" aria-label="点击翻转闪卡">
+            <div id="flashcardInner" class="relative w-full h-full transform-style-3d">
+              <div class="absolute inset-0 backface-hidden rounded-2xl bg-gradient-to-br from-white/95 to-sage-50/90 border border-white p-6 flex flex-col justify-between shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-700 bg-white px-2.5 py-1 rounded-full border border-sage-100">提问 / 表达</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="cardFrontSpeakBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-sage-50 text-sage-700 border border-sage-100 transition cursor-pointer shadow-xs" title="朗读正面内容">🔊 朗读正面</button>
+                    <button type="button" id="cardFrontSlowBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-amberwarm-50 text-amberwarm-500 border border-amberwarm-100 transition cursor-pointer shadow-xs" title="0.75x 慢速跟读">🐢 慢速 (0.75x)</button>
+                    <span id="cardStatusDot" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">待学习</span>
+                  </div>
+                </div>
+                <div class="text-center px-2">
+                  <p id="cardFrontText" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">加载中...</p>
+                  <p id="cardPronunciation" class="text-sm text-sage-600 mt-2 font-medium"></p>
+                </div>
+                <p class="text-center text-xs text-slate-400">轻点卡片查看答案与例句</p>
+              </div>
+
+              <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-gradient-to-br from-slate-900/95 to-slate-800/95 text-white p-6 flex flex-col justify-between shadow-md">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-100 bg-white/10 px-2.5 py-1 rounded-full">解析 / 答案</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="cardBackSpeakBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition cursor-pointer" title="朗读例句或背面内容">🔊 朗读例句</button>
+                    <button type="button" id="cardBackSlowBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition cursor-pointer" title="慢速朗读背面">🐢 0.75x</button>
+                    <span class="text-[11px] text-slate-300 hidden sm:inline">再点翻回</span>
+                  </div>
+                </div>
+                <div class="text-center px-2 space-y-2.5">
+                  <p id="cardBackText" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+                  <p id="cardExample" class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-white/10 rounded-xl px-3.5 py-2"></p>
+                </div>
+                <p class="text-center text-[11px] text-slate-400">选择下方按钮标记记忆状态</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 紧凑型语音朗读控制栏 -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 p-2.5 sm:px-3.5 rounded-xl bg-white/65 border border-white/80 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                <span>口音</span>
+                <select id="voiceAccentSelect" class="bg-white/90 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sage-500/30 cursor-pointer" aria-label="选择英语口音">
+                  <option value="auto">自动选择</option>
+                  <option value="en-US">美音 (en-US)</option>
+                  <option value="en-GB">英音 (en-GB)</option>
+                </select>
+              </label>
+
+              <label class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                <span>语速</span>
+                <select id="voiceRateSelect" class="bg-white/90 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sage-500/30 cursor-pointer" aria-label="选择朗读语速">
+                  <option value="0.75">0.75x (慢速跟读)</option>
+                  <option value="1" selected>1.0x (正常)</option>
+                  <option value="1.25">1.25x (进阶)</option>
+                </select>
+              </label>
+
+              <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-white/70 transition">
+                <input id="autoSpeakToggle" type="checkbox" class="w-3.5 h-3.5 rounded accent-sage-600 cursor-pointer" />
+                <span>自动朗读</span>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="loopDeckBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+                <span>🔁 循环听读</span>
+              </button>
+              <button type="button" id="stopLoopBtn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+                <span>⏹ 停止</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button id="prevCardBtn" class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 hover:bg-white text-slate-700 text-sm font-medium transition cursor-pointer">上一张</button>
+              <button id="nextCardBtn" class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 hover:bg-white text-slate-700 text-sm font-medium transition cursor-pointer">下一张</button>
+              <button id="speakCardBtn" class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 hover:bg-white text-slate-700 text-sm font-medium transition cursor-pointer" title="朗读当前面内容">🔊 朗读</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="markReviewBtn" class="px-4 py-2 rounded-xl bg-amberwarm-50 hover:bg-amberwarm-100 text-amberwarm-500 border border-amberwarm-100 text-sm font-semibold transition cursor-pointer">需复习</button>
+              <button id="markMasteredBtn" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">已掌握</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 轻松专注计时器 -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">轻松专注计时器</h2>
+              <p class="text-xs text-slate-600">边听背景轻音乐，边轻松完成一小轮</p>
+              <div class="flex items-center gap-2 pt-2">
+                <button data-minutes="5" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-600 text-white cursor-pointer transition">5 分钟</button>
+                <button data-minutes="15" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/75 text-slate-700 hover:bg-white cursor-pointer transition">15 分钟</button>
+                <button data-minutes="25" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/75 text-slate-700 hover:bg-white cursor-pointer transition">25 分钟</button>
+              </div>
+            </div>
+            <div class="flex flex-col sm:items-end gap-2.5">
+              <div id="timerDisplay" class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 tabular-nums">05:00</div>
+              <div class="flex items-center gap-2">
+                <button id="timerToggleBtn" class="px-5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">开始专注</button>
+                <button id="timerResetBtn" class="px-3.5 py-2 rounded-xl bg-white/75 border border-slate-200/80 hover:bg-white text-slate-700 text-sm font-medium transition cursor-pointer">重置</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 视图 B：影视情景剧场 -->
+    <section id="cinemaView" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <span>🎬 影视情景剧场</span>
+            <span id="cinemaSkillLabel" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">英语口语</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">沉浸在电影与美剧风格的剧情中，点击台词可 <strong>一键朗读</strong> 或 <strong>收藏到闪卡</strong>。</p>
+        </div>
+        <button id="openAddSceneBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+          <span>＋ 添加新情景片段</span>
+        </button>
+      </div>
+
+      <!-- 情景列表网格 -->
+      <div id="sceneList" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 动态渲染影视情景卡片 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 添加新技能模态框 -->
+  <div id="addSkillModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">添加新技能</h3>
+        <button id="closeAddSkillModal" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="关闭弹窗">✕</button>
+      </div>
+      <form id="addSkillForm" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="skillNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">技能名称 *</label>
+            <input id="skillNameInput" required type="text" placeholder="例如：日语五十音 / 摄影构图" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+          </div>
+          <div>
+            <label for="skillGoalInput" class="block text-xs font-semibold text-slate-700 mb-1.5">每日目标(分钟)</label>
+            <input id="skillGoalInput" type="number" min="5" max="180" value="15" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+          </div>
+        </div>
+        <div>
+          <label for="skillTasksInput" class="block text-xs font-semibold text-slate-700 mb-1.5">初始微任务（每行一个）</label>
+          <textarea id="skillTasksInput" rows="3" placeholder="跟读 5 个基础表达&#10;看 1 段影视情景对话" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30 resize-none"></textarea>
+        </div>
+        <div>
+          <label for="skillCardsInput" class="block text-xs font-semibold text-slate-700 mb-1.5">初始闪卡（每行一张，用 | 分隔正面与背面）</label>
+          <textarea id="skillCardsInput" rows="3" placeholder="三分法构图 | 将主体放在横竖三等分交点上" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30 resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddSkillBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm cursor-pointer">创建技能</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 添加自定义影视情景模态框 -->
+  <div id="addSceneModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">添加自定义影视情景</h3>
+        <button id="closeAddSceneModal" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="关闭弹窗">✕</button>
+      </div>
+      <form id="addSceneForm" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="sceneTitleInput" class="block text-xs font-semibold text-slate-700 mb-1.5">情景标题 *</label>
+            <input id="sceneTitleInput" required type="text" placeholder="例如：雨夜机场送别" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+          </div>
+          <div>
+            <label for="sceneTagInput" class="block text-xs font-semibold text-slate-700 mb-1.5">氛围标签</label>
+            <input id="sceneTagInput" type="text" placeholder="浪漫美剧" value="原创大片" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+          </div>
+        </div>
+        <div>
+          <label for="sceneSummaryInput" class="block text-xs font-semibold text-slate-700 mb-1.5">剧情简介</label>
+          <input id="sceneSummaryInput" type="text" placeholder="一句话描述人物关系与场景氛围..." class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+        </div>
+        <div>
+          <label for="sceneLinesInput" class="block text-xs font-semibold text-slate-700 mb-1.5">双语台词（每行一句，格式：角色: 英文/原文 | 中文翻译）*</label>
+          <textarea id="sceneLinesInput" required rows="4" placeholder="Alex: Promise me you'll write back. | 答应我你会回信。&#10;Mia: Don't worry, I'll keep you posted. | 别担心，我会随时联系你的。" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30 resize-none"></textarea>
+        </div>
+        <div>
+          <label for="sceneNotesInput" class="block text-xs font-semibold text-slate-700 mb-1.5">核心表达解析（可选）</label>
+          <input id="sceneNotesInput" type="text" placeholder="例如：keep you posted 表示随时同步最新消息" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddSceneBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm cursor-pointer">保存情景</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2 backdrop-blur-md">
+    已保存
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'microlearn_immersive_v2';
+
+    // 4 套绝美艺术化 SVG 风景主题
+    const SCENIC_THEMES = {
+      kyoto: {
+        name: '京都晨曦',
+        icon: '🌅',
+        svg: `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="kSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FCE3D8"/>
+              <stop offset="45%" stop-color="#F8C8B4"/>
+              <stop offset="100%" stop-color="#E7B3B3"/>
+            </linearGradient>
+            <radialGradient id="kSun" cx="50%" cy="42%" r="28%">
+              <stop offset="0%" stop-color="#FFF7E6" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#FCE3D8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#kSky)"/>
+          <circle cx="720" cy="380" r="320" fill="url(#kSun)"/>
+          <circle cx="720" cy="360" r="90" fill="#FFF3DF" opacity="0.9"/>
+          <path d="M0 540 Q320 430 680 510 T1440 480 L1440 900 L0 900 Z" fill="#C996A0" opacity="0.55"/>
+          <path d="M0 620 Q420 510 880 610 T1440 560 L1440 900 L0 900 Z" fill="#9A6D7E" opacity="0.65"/>
+          <path d="M0 710 Q380 630 820 710 T1440 670 L1440 900 L0 900 Z" fill="#634658" opacity="0.78"/>
+          <!-- 极简鸟居剪影 -->
+          <g fill="#4E3040" opacity="0.82" transform="translate(980, 565)">
+            <rect x="0" y="0" width="120" height="10" rx="3"/>
+            <rect x="12" y="18" width="96" height="7" rx="2"/>
+            <rect x="22" y="10" width="10" height="95"/>
+            <rect x="88" y="10" width="10" height="95"/>
+          </g>
+        </svg>`
+      },
+      alps: {
+        name: '阿尔卑斯雪山',
+        icon: '🏔️',
+        svg: `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="aSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8EBCE6"/>
+              <stop offset="55%" stop-color="#CDE4F7"/>
+              <stop offset="100%" stop-color="#EAF4FC"/>
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#aSky)"/>
+          <circle cx="1120" cy="210" r="65" fill="#FFFFFF" opacity="0.85"/>
+          <polygon points="0,700 280,360 560,700" fill="#8EAEC9"/>
+          <polygon points="280,360 350,455 280,435 215,460" fill="#FFFFFF" opacity="0.9"/>
+          <polygon points="360,720 720,250 1080,720" fill="#6B8EAE"/>
+          <polygon points="720,250 830,395 750,375 720,410 660,365 615,390" fill="#FFFFFF" opacity="0.95"/>
+          <polygon points="820,740 1160,340 1480,740" fill="#55799B"/>
+          <polygon points="1160,340 1255,455 1175,440 1090,460" fill="#FFFFFF" opacity="0.9"/>
+          <rect x="0" y="690" width="1440" height="210" fill="#46688A" opacity="0.55"/>
+          <path d="M0 740 Q360 725 720 745 T1440 735 L1440 900 L0 900 Z" fill="#365573" opacity="0.45"/>
+        </svg>`
+      },
+      ocean: {
+        name: '海边日落',
+        icon: '🌇',
+        svg: `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="oSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3C5A8A"/>
+              <stop offset="40%" stop-color="#E88D72"/>
+              <stop offset="72%" stop-color="#F9C784"/>
+              <stop offset="100%" stop-color="#FBE6B5"/>
+            </linearGradient>
+            <linearGradient id="oSea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#D97B6C"/>
+              <stop offset="35%" stop-color="#5B6E96"/>
+              <stop offset="100%" stop-color="#273B5E"/>
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="540" fill="url(#oSky)"/>
+          <circle cx="720" cy="480" r="105" fill="#FFF3C4" opacity="0.95"/>
+          <rect y="520" width="1440" height="380" fill="url(#oSea)"/>
+          <ellipse cx="720" cy="560" rx="180" ry="12" fill="#FFE6A3" opacity="0.55"/>
+          <ellipse cx="720" cy="610" rx="130" ry="9" fill="#FFD38C" opacity="0.4"/>
+          <ellipse cx="720" cy="670" rx="85" ry="7" fill="#FFC278" opacity="0.28"/>
+          <path d="M0 530 Q360 518 720 532 T1440 524 L1440 545 L0 545 Z" fill="#FFFFFF" opacity="0.22"/>
+        </svg>`
+      },
+      forest: {
+        name: '静谧森林',
+        icon: '🌲',
+        svg: `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="fSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#D8ECE0"/>
+              <stop offset="55%" stop-color="#B0D3BF"/>
+              <stop offset="100%" stop-color="#6EA087"/>
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#fSky)"/>
+          <circle cx="380" cy="220" r="140" fill="#F2FBF5" opacity="0.5"/>
+          <path d="M0 520 Q360 440 720 510 T1440 470 L1440 900 L0 900 Z" fill="#5D9278" opacity="0.6"/>
+          <path d="M0 620 Q420 540 880 630 T1440 590 L1440 900 L0 900 Z" fill="#3D6E59" opacity="0.78"/>
+          <path d="M0 730 Q340 660 760 735 T1440 700 L1440 900 L0 900 Z" fill="#23483A" opacity="0.9"/>
+          <!-- 松树轮廓 -->
+          <g fill="#1D3E32" opacity="0.88">
+            <polygon points="180,520 130,720 230,720"/>
+            <polygon points="240,560 200,720 280,720"/>
+            <polygon points="1180,500 1125,730 1235,730"/>
+            <polygon points="1260,550 1215,730 1305,730"/>
+          </g>
+        </svg>`
+      }
+    };
+
+    // 默认预设数据（包含丰富影视情景）
+    const DEFAULT_STATE = {
+      activeSkillId: 'english',
+      activeView: 'study', // 'study' | 'cinema'
+      theme: 'kyoto',
+      stats: {
+        streak: 1,
+        lastStudyDate: new Date().toISOString().slice(0, 10),
+        masteredToday: 0,
+        totalTasksDone: 0
+      },
+      skills: [
+        {
+          id: 'english',
+          name: '英语口语与词汇',
+          emoji: '🗣️',
+          dailyGoalMinutes: 15,
+          tasks: [
+            { id: 'en-t1', title: '在「影视情景剧场」跟读 1 段大片对白', duration: '5 分钟', done: false },
+            { id: 'en-t2', title: '完成 4 张闪卡主动回忆练习', duration: '5 分钟', done: false },
+            { id: 'en-t3', title: '收藏 1 句最喜欢的台词到闪卡库', duration: '3 分钟', done: false }
+          ],
+          cards: [
+            {
+              id: 'en-c1',
+              front: 'Break a leg!',
+              pronunciation: '/breɪk ə leɡ/',
+              back: '祝你好运！（常用于演出、考试或重要展示前）',
+              example: 'You have practiced so hard—go out there and break a leg!',
+              status: 'new'
+            },
+            {
+              id: 'en-c2',
+              front: 'Call it a day',
+              pronunciation: '/kɔːl ɪt ə deɪ/',
+              back: '今天就到这里，收工休息',
+              example: 'We have finished the core features. Let’s call it a day.',
+              status: 'new'
+            },
+            {
+              id: 'en-c3',
+              front: 'Keep me posted',
+              pronunciation: '/kiːp mi ˈpoʊstɪd/',
+              back: '随时告诉我最新进展',
+              example: 'Sounds like a great plan—keep me posted on how it goes!',
+              status: 'new'
+            },
+            {
+              id: 'en-c4',
+              front: 'On the same page',
+              pronunciation: '/ɑːn ðə seɪm peɪdʒ/',
+              back: '达成共识、想法一致',
+              example: 'Let’s do a quick sync to make sure everyone is on the same page.',
+              status: 'new'
+            }
+          ],
+          scenes: [
+            {
+              id: 'sc-spy',
+              title: '谍战大片：深夜天台谈判',
+              tag: '悬疑大片',
+              summary: '霓虹雨夜的天台上，两名特工围绕一份加密档案展开最后一次交锋。',
+              lines: [
+                { speaker: 'Elena', en: "You're playing with fire, Marcus.", zh: '马库斯，你这是在玩火。' },
+                { speaker: 'Marcus', en: "Sometimes you have to break a few rules to get the truth.", zh: '有时候为了真相，不得不打破一些规矩。' },
+                { speaker: 'Elena', en: "Fair enough. Keep me posted—and watch your back.", zh: '说得有理。随时同步进展——还有，小心背后。' }
+              ],
+              notes: '核心表达：play with fire（玩火自焚）；Fair enough（有道理/行吧）；watch your back（小心防备）。'
+            },
+            {
+              id: 'sc-cafe',
+              title: '咖啡馆浪漫偶遇',
+              tag: '治愈美剧',
+              summary: '窗外下着细雨，两个陌生人因为最后一杯拿铁而相视一笑。',
+              lines: [
+                { speaker: 'Leo', en: "Looks like we had the exact same idea.", zh: '看来我们想到一块儿去了。' },
+                { speaker: 'Claire', en: "Long day? Tell you what—we can share the table.", zh: '今天累坏了吧？这样吧，我们可以拼个桌。' },
+                { speaker: 'Leo', en: "I'd love that. By the way, I'm Leo.", zh: '乐意至极。顺便说一句，我叫里奥。' }
+              ],
+              notes: '核心表达：Tell you what（这样吧/听我说，常用于提出建议）；By the way（顺便提一句）。'
+            },
+            {
+              id: 'sc-office',
+              title: '职场高层会议：破局时刻',
+              tag: '都市律政剧',
+              summary: '距离发布会只剩三天，团队需要迅速对齐目标并拍板。',
+              lines: [
+                { speaker: 'Director', en: "Let's cut to the chase. Are we ready to launch?", zh: '我们开门见山吧，准备好发布了吗？' },
+                { speaker: 'Sam', en: "Almost. We just need to make sure everyone is on the same page.", zh: '差不多了，只要确保大家目标一致就行。' },
+                { speaker: 'Director', en: "Great. Let's call it a day once the final deck is sent.", zh: '很好，最终方案发出去后今天就可以收工了。' }
+              ],
+              notes: '核心表达：cut to the chase（直入主题）；on the same page（达成共识）。'
+            },
+            {
+              id: 'sc-scifi',
+              title: '科幻飞船：引力危机',
+              tag: '科幻巨制',
+              summary: '警报响起，飞船即将脱离轨道，舰长与领航员在最后 60 秒做出抉择。',
+              lines: [
+                { speaker: 'Navigator', en: "We're losing altitude! It's now or never.", zh: '我们在掉高度！机不可失，就在此刻。' },
+                { speaker: 'Captain', en: "Hold your nerve. Reroute power to the main thrusters.", zh: '稳住别慌。把能源切到主推进器上。' },
+                { speaker: 'Navigator', en: "Copy that. Brace for impact!", zh: '收到。准备迎接冲击！' }
+              ],
+              notes: '核心表达：It\'s now or never（机不可失）；Hold your nerve（沉住气）；Copy that（收到）。'
+            }
+          ]
+        },
+        {
+          id: 'guitar',
+          name: '吉他弹唱入门',
+          emoji: '🎸',
+          dailyGoalMinutes: 15,
+          tasks: [
+            { id: 'gt-t1', title: '慢速练习 C - Am - F - G 和弦转换 2 分钟', duration: '5 分钟', done: false },
+            { id: 'gt-t2', title: '用节拍器 60BPM 扫弦 "下 下上 上下上"', duration: '5 分钟', done: false }
+          ],
+          cards: [
+            {
+              id: 'gt-c1',
+              front: 'C 大调和弦按法要点',
+              pronunciation: '基础开放和弦',
+              back: '无名指 5弦3品、中指 4弦2品、食指 2弦1品，尽量立起指尖不碰其他弦。',
+              example: '先从高音 1 弦拨到 5 弦，逐根听是否清晰。',
+              status: 'new'
+            },
+            {
+              id: 'gt-c2',
+              front: '变调夹 (Capo) 作用',
+              pronunciation: '弹唱常用',
+              back: '夹在琴颈某品上整体升高半音数，保留简单指法快速换调。',
+              example: 'C 调指法夹 2 品即为 D 大调。',
+              status: 'new'
+            }
+          ],
+          scenes: [
+            {
+              id: 'sc-guitar-1',
+              title: '篝火露营：电影感弹唱开场',
+              tag: '青春电影',
+              summary: '夜晚海边篝火旁，你轻轻拨响三个最经典的和弦，全场安静下来。',
+              lines: [
+                { speaker: '场景动作', en: 'C → Am → F → G (慢速分解和弦 53231323)', zh: '右手大拇指稳住根音，其余三指轻柔拨弦，情绪慢慢铺开。' },
+                { speaker: '氛围提示', en: '第 2 遍加入轻柔扫弦：下 — 下上 — 上下上', zh: '重拍落在 2、4 拍，像电影配乐进入副歌。' }
+              ],
+              notes: '技巧解析：C - Am - F - G 被称为“黄金和弦进行”，能伴奏上百首流行金曲。'
+            }
+          ]
+        },
+        {
+          id: 'python',
+          name: 'Python 编程基础',
+          emoji: '🐍',
+          dailyGoalMinutes: 20,
+          tasks: [
+            { id: 'py-t1', title: '写一个列表推导式筛选出偶数', duration: '5 分钟', done: false },
+            { id: 'py-t2', title: '复习核心语法闪卡', duration: '5 分钟', done: false }
+          ],
+          cards: [
+            {
+              id: 'py-c1',
+              front: '列表 (list) vs 元组 (tuple)',
+              pronunciation: '数据结构基础',
+              back: '列表 [] 可变；元组 () 不可变，更适合存放固定配置。',
+              example: 'nums = [1, 2, 3]  |  point = (10, 20)',
+              status: 'new'
+            },
+            {
+              id: 'py-c2',
+              front: 'f-string 格式化语法',
+              pronunciation: 'Python 3.6+',
+              back: '字符串前加 f，用 {变量名} 直接嵌入表达式。',
+              example: 'print(f"你好，{name}！")',
+              status: 'new'
+            }
+          ],
+          scenes: []
+        }
+      ]
+    };
+
+    // 语音朗读（Web Speech API - 智能中英识别、口音与语速控制）
+    let activeSpeakBtn = null;
+    let isLoopPlaying = false;
+    let loopTimeoutId = null;
+
+    function clearSpeakingIndicators() {
+      document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+      activeSpeakBtn = null;
+    }
+
+    function detectTextLang(text) {
+      const hasEnglish = /[a-zA-Z]{2,}/.test(text || '');
+      const hasChinese = /[\u4e00-\u9fa5]/.test(text || '');
+      if (hasEnglish && !hasChinese) return 'en';
+      if (hasChinese && !hasEnglish) return 'zh';
+      // 混合文本：英文占比高时用英文发音
+      const enChars = ((text || '').match(/[a-zA-Z]/g) || []).length;
+      const zhChars = ((text || '').match(/[\u4e00-\u9fa5]/g) || []).length;
+      return enChars >= zhChars ? 'en' : 'zh';
+    }
+
+    function pickBestVoice(targetLang) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (targetLang.startsWith('zh')) {
+        return voices.find(v => v.lang.toLowerCase().startsWith('zh-cn')) ||
+               voices.find(v => v.lang.toLowerCase().startsWith('zh')) || null;
+      }
+      const lower = targetLang.toLowerCase();
+      return voices.find(v => v.lang.toLowerCase() === lower) ||
+             voices.find(v => v.lang.toLowerCase().startsWith('en-')) || null;
+    }
+
+    function speakText(text, options = {}) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('当前浏览器不支持语音朗读功能');
+          if (typeof options.onEnd === 'function') options.onEnd();
+          return;
+        }
+        const content = (text || '').trim();
+        if (!content) {
+          if (typeof options.onEnd === 'function') options.onEnd();
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        clearSpeakingIndicators();
+
+        const accentPref = document.getElementById('voiceAccentSelect')?.value || 'auto';
+        const defaultRate = Number(document.getElementById('voiceRateSelect')?.value) || 1;
+        const rate = typeof options.rate === 'number' ? options.rate : defaultRate;
+
+        const detected = detectTextLang(content);
+        let lang = 'zh-CN';
+        if (detected === 'en') {
+          lang = accentPref === 'auto' ? 'en-US' : accentPref;
+        }
+
+        const utter = new SpeechSynthesisUtterance(content);
+        utter.lang = lang;
+        utter.rate = rate;
+        const matchedVoice = pickBestVoice(lang);
+        if (matchedVoice) utter.voice = matchedVoice;
+
+        if (options.triggerBtn) {
+          activeSpeakBtn = options.triggerBtn;
+          activeSpeakBtn.classList.add('is-speaking');
+        }
+
+        utter.onend = () => {
+          clearSpeakingIndicators();
+          if (typeof options.onEnd === 'function') options.onEnd();
+        };
+        utter.onerror = () => {
+          clearSpeakingIndicators();
+          if (typeof options.onEnd === 'function') options.onEnd();
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        clearSpeakingIndicators();
+        showToast('朗读启动失败，请重试');
+        if (typeof options.onEnd === 'function') options.onEnd();
+      }
+    }
+
+    function stopLoopDeck() {
+      isLoopPlaying = false;
+      if (loopTimeoutId) {
+        clearTimeout(loopTimeoutId);
+        loopTimeoutId = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      clearSpeakingIndicators();
+      document.getElementById('loopDeckBtn')?.classList.remove('hidden');
+      document.getElementById('stopLoopBtn')?.classList.add('hidden');
+    }
+
+    function runLoopStep() {
+      if (!isLoopPlaying) return;
+      const skill = getActiveSkill();
+      const cards = skill.cards || [];
+      if (cards.length === 0) {
+        stopLoopDeck();
+        showToast('当前技能暂无可听读的闪卡');
+        return;
+      }
+      if (currentCardIndex >= cards.length) currentCardIndex = 0;
+      const card = cards[currentCardIndex];
+
+      // 第一步：展示正面并朗读正面
+      isCardFlipped = false;
+      renderFlashcard();
+
+      speakText(card.front, {
+        triggerBtn: document.getElementById('cardFrontSpeakBtn'),
+        onEnd: () => {
+          if (!isLoopPlaying) return;
+          loopTimeoutId = setTimeout(() => {
+            if (!isLoopPlaying) return;
+            // 第二步：翻转卡片并朗读例句或背面
+            isCardFlipped = true;
+            renderFlashcard();
+            const backContent = card.example ? card.example : card.back;
+            speakText(backContent, {
+              triggerBtn: document.getElementById('cardBackSpeakBtn'),
+              onEnd: () => {
+                if (!isLoopPlaying) return;
+                loopTimeoutId = setTimeout(() => {
+                  if (!isLoopPlaying) return;
+                  currentCardIndex = (currentCardIndex + 1) % cards.length;
+                  runLoopStep();
+                }, 1200);
+              }
+            });
+          }, 900);
+        }
+      });
+    }
+
+    function startLoopDeck() {
+      const skill = getActiveSkill();
+      if (!skill.cards || skill.cards.length === 0) {
+        showToast('当前技能暂无可听读的闪卡');
+        return;
+      }
+      isLoopPlaying = true;
+      document.getElementById('loopDeckBtn')?.classList.add('hidden');
+      document.getElementById('stopLoopBtn')?.classList.remove('hidden');
+      showToast('已开启循环听读，点击「停止」可随时退出');
+      runLoopStep();
+    }
+
+    function maybeAutoSpeakCurrentFace() {
+      const toggle = document.getElementById('autoSpeakToggle');
+      if (!toggle || !toggle.checked || isLoopPlaying) return;
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (!card) return;
+      if (isCardFlipped) {
+        speakText(card.example ? card.example : card.back, { triggerBtn: document.getElementById('cardBackSpeakBtn') });
+      } else {
+        speakText(card.front, { triggerBtn: document.getElementById('cardFrontSpeakBtn') });
+      }
+    }
+
+    // 语音朗读（Web Speech API）
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('当前浏览器不支持语音朗读');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = /[a-zA-Z]/.test(text) ? 'en-US' : 'zh-CN';
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast('朗读启动失败，请重试');
+      }
+    }
+
+    // 本地存储读写
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.skills) || parsed.skills.length === 0) {
+          return structuredClone(DEFAULT_STATE);
+        }
+        return parsed;
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 2200);
+    }
+
+    function getActiveSkill() {
+      return state.skills.find(s => s.id === state.activeSkillId) || state.skills[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 渲染风景主题背景与切换器
+    function renderTheme() {
+      const themeKey = SCENIC_THEMES[state.theme] ? state.theme : 'kyoto';
+      const bgLayer = document.getElementById('scenicBgLayer');
+      bgLayer.innerHTML = SCENIC_THEMES[themeKey].svg;
+
+      const switcher = document.getElementById('themeSwitcher');
+      switcher.innerHTML = '';
+      Object.entries(SCENIC_THEMES).forEach(([key, t]) => {
+        const btn = document.createElement('button');
+        const active = key === themeKey;
+        btn.className = `px-2 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+          active ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white/80'
+        }`;
+        btn.textContent = t.icon;
+        btn.title = t.name;
+        btn.setAttribute('aria-label', `切换风景主题：${t.name}`);
+        btn.addEventListener('click', () => {
+          state.theme = key;
+          saveState();
+          renderTheme();
+          showToast(`已切换风景：${t.name}`);
+        });
+        switcher.appendChild(btn);
+      });
+    }
+
+    function renderStats() {
+      document.getElementById('statStreak').textContent = state.stats.streak || 1;
+      document.getElementById('statMasteredToday').textContent = state.stats.masteredToday || 0;
+      document.getElementById('statTotalTasksDone').textContent = state.stats.totalTasksDone || 0;
+    }
+
+    function renderSkillTabs() {
+      const container = document.getElementById('skillTabs');
+      const activeSkill = getActiveSkill();
+      container.innerHTML = '';
+
+      state.skills.forEach(skill => {
+        const isActive = skill.id === activeSkill.id;
+        const btn = document.createElement('button');
+        btn.className = `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer border ${
+          isActive
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white/75 backdrop-blur-md text-slate-700 border-white/60 hover:bg-white'
+        }`;
+        btn.textContent = `${skill.emoji || '📘'} ${skill.name}`;
+        btn.addEventListener('click', () => {
+          state.activeSkillId = skill.id;
+          currentCardIndex = 0;
+          isCardFlipped = false;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+
+      document.getElementById('activeSkillMeta').innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-white/75 backdrop-blur-md border border-white/60">每日目标：<strong>${activeSkill.dailyGoalMinutes || 15} 分钟</strong></span>
+      `;
+    }
+
+    function renderViewTabs() {
+      const studyBtn = document.getElementById('viewTabStudy');
+      const cinemaBtn = document.getElementById('viewTabCinema');
+      const studyView = document.getElementById('studyView');
+      const cinemaView = document.getElementById('cinemaView');
+
+      if (state.activeView === 'cinema') {
+        cinemaBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-900 text-white shadow-xs';
+        studyBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-700 hover:bg-white/70';
+        studyView.classList.add('hidden');
+        cinemaView.classList.remove('hidden');
+      } else {
+        studyBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-slate-900 text-white shadow-xs';
+        cinemaBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-700 hover:bg-white/70';
+        studyView.classList.remove('hidden');
+        cinemaView.classList.add('hidden');
+      }
+    }
+
+    function renderTasks() {
+      const skill = getActiveSkill();
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+
+      const total = skill.tasks.length;
+      const done = skill.tasks.filter(t => t.done).length;
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById('taskCountBadge').textContent = `${done}/${total}`;
+      document.getElementById('taskProgressPercent').textContent = `${percent}%`;
+      document.getElementById('taskProgressBar').style.width = `${percent}%`;
+
+      if (total === 0) {
+        list.innerHTML = `<li class="text-center py-8 text-sm text-slate-500">还没有微任务，在下方添加一个小步骤吧。</li>`;
+        return;
+      }
+
+      skill.tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.className = `group flex items-start gap-3 p-3 rounded-xl border transition ${
+          task.done ? 'bg-sage-50/75 border-sage-100' : 'bg-white/70 border-white hover:bg-white/95'
+        }`;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.done;
+        checkbox.className = 'mt-0.5 w-4 h-4 rounded accent-sage-600 cursor-pointer shrink-0';
+        checkbox.addEventListener('change', () => {
+          task.done = checkbox.checked;
+          if (task.done) {
+            state.stats.totalTasksDone = (state.stats.totalTasksDone || 0) + 1;
+            showToast('完成 1 个微任务！');
+          } else {
+            state.stats.totalTasksDone = Math.max(0, (state.stats.totalTasksDone || 0) - 1);
+          }
+          saveState();
+          renderTasks();
+          renderStats();
+        });
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'flex-1 min-w-0';
+        textWrap.innerHTML = `
+          <p class="text-sm leading-snug ${task.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${escapeHtml(task.title)}</p>
+          <span class="text-[11px] text-slate-500">${escapeHtml(task.duration || '5 分钟')}</span>
+        `;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-400 hover:text-rose-500 p-1 rounded-lg opacity-70 sm:opacity-0 group-hover:opacity-100 transition cursor-pointer shrink-0';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          skill.tasks = skill.tasks.filter(t => t.id !== task.id);
+          saveState();
+          renderTasks();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(textWrap);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+    }
+
+    function renderFlashcard() {
+      const skill = getActiveSkill();
+      const cards = skill.cards || [];
+      const inner = document.getElementById('flashcardInner');
+
+      if (cards.length === 0) {
+        document.getElementById('cardFrontText').textContent = '暂无闪卡';
+        document.getElementById('cardPronunciation').textContent = '可去影视情景剧场一键收藏台词';
+        document.getElementById('cardBackText').textContent = '—';
+        document.getElementById('cardExample').textContent = '';
+        document.getElementById('cardIndexLabel').textContent = '0 / 0';
+        document.getElementById('cardMasteryRate').textContent = '掌握率 0%';
+        return;
+      }
+
+      if (currentCardIndex >= cards.length) currentCardIndex = 0;
+      if (currentCardIndex < 0) currentCardIndex = cards.length - 1;
+
+      const card = cards[currentCardIndex];
+      const masteredCount = cards.filter(c => c.status === 'mastered').length;
+      document.getElementById('cardMasteryRate').textContent = `掌握率 ${Math.round((masteredCount / cards.length) * 100)}%`;
+      document.getElementById('cardIndexLabel').textContent = `${currentCardIndex + 1} / ${cards.length}`;
+      document.getElementById('cardFrontText').textContent = card.front;
+      document.getElementById('cardPronunciation').textContent = card.pronunciation || '';
+      document.getElementById('cardBackText').textContent = card.back;
+      document.getElementById('cardExample').textContent = card.example ? `例：${card.example}` : '';
+      const backSpeakBtn = document.getElementById('cardBackSpeakBtn');
+      if (backSpeakBtn) {
+        backSpeakBtn.textContent = card.example ? '🔊 朗读例句' : '🔊 朗读背面';
+      }
+
+      const statusDot = document.getElementById('cardStatusDot');
+      if (card.status === 'mastered') {
+        statusDot.textContent = '已掌握';
+        statusDot.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sage-100 text-sage-700';
+      } else if (card.status === 'review') {
+        statusDot.textContent = '需复习';
+        statusDot.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amberwarm-100 text-amberwarm-500';
+      } else {
+        statusDot.textContent = '待学习';
+        statusDot.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+      }
+
+      inner.classList.toggle('rotate-y-180', isCardFlipped);
+    }
+
+    // 渲染影视情景剧场
+    function renderCinemaScenes() {
+      const skill = getActiveSkill();
+      document.getElementById('cinemaSkillLabel').textContent = `${skill.emoji || '📘'} ${skill.name}`;
+      const container = document.getElementById('sceneList');
+      container.innerHTML = '';
+
+      const scenes = skill.scenes || [];
+      if (scenes.length === 0) {
+        container.innerHTML = `
+          <div class="lg:col-span-2 glass-panel rounded-2xl p-10 text-center space-y-2">
+            <p class="text-slate-700 font-semibold">当前技能还没有影视情景片段</p>
+            <p class="text-xs text-slate-500">点击右上角「＋ 添加新情景片段」，创建你喜欢的剧情对话吧。</p>
+          </div>
+        `;
+        return;
+      }
+
+      scenes.forEach(scene => {
+        const card = document.createElement('article');
+        card.className = 'glass-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4';
+
+        const linesHtml = (scene.lines || []).map((line, idx) => `
+          <div class="p-3 rounded-xl bg-white/75 border border-white hover:bg-white transition space-y-1.5 group">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-900/80 text-white mr-1.5">${escapeHtml(line.speaker || '角色')}</span>
+                <span class="text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(line.en)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-speak="${escapeHtml(line.en)}" class="btn-speak-line p-1.5 rounded-lg bg-slate-100 hover:bg-sage-100 text-slate-600 hover:text-sage-700 text-xs transition cursor-pointer" title="朗读这句台词">🔊</button>
+                <button data-scene-id="${escapeHtml(scene.id)}" data-line-idx="${idx}" class="btn-save-card px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage-600 text-sage-700 hover:text-white text-[11px] font-semibold transition cursor-pointer" title="收藏到闪卡">＋闪卡</button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 pl-0.5">${escapeHtml(line.zh || '')}</p>
+          </div>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amberwarm-100 text-amberwarm-500 mb-1.5">🎞️ ${escapeHtml(scene.tag || '精选剧情')}</span>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(scene.title)}</h3>
+                <p class="text-xs text-slate-600 mt-1">${escapeHtml(scene.summary || '')}</p>
+              </div>
+            </div>
+            <div class="space-y-2 pt-1">${linesHtml}</div>
+          </div>
+          ${scene.notes ? `<div class="text-xs text-slate-700 bg-sage-50/80 border border-sage-100 rounded-xl px-3.5 py-2.5 leading-relaxed"><strong>💡 解析：</strong>${escapeHtml(scene.notes)}</div>` : ''}
+        `;
+
+        card.querySelectorAll('.btn-speak-line').forEach(btn => {
+          btn.addEventListener('click', () => speakText(btn.dataset.speak));
+        });
+
+        card.querySelectorAll('.btn-save-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const line = scene.lines[Number(btn.dataset.lineIdx)];
+            if (!line) return;
+            skill.cards.push({
+              id: 'sc-card-' + Date.now(),
+              front: line.en,
+              pronunciation: `影视台词 · ${scene.tag || '剧场'}`,
+              back: line.zh || scene.notes || '试着带入情绪复述这句台词',
+              example: `出自情景《${scene.title}》`,
+              status: 'new'
+            });
+            saveState();
+            showToast('已收藏到当前技能的闪卡库！');
+          });
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // 计时器逻辑
+    function formatTime(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    function updateTimerDisplay() {
+      document.getElementById('timerDisplay').textContent = formatTime(timerRemainingSeconds);
+    }
+    function stopTimer() {
+      if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
+      document.getElementById('timerToggleBtn').textContent = '开始专注';
+    }
+
+    function renderAll() {
+      renderTheme();
+      renderStats();
+      renderSkillTabs();
+      renderViewTabs();
+      renderTasks();
+      renderFlashcard();
+      renderCinemaScenes();
+      updateTimerDisplay();
+    }
+
+    // 事件绑定
+    document.getElementById('toggleScenicModeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('scenic-mode');
+      const isScenic = document.body.classList.contains('scenic-mode');
+      showToast(isScenic ? '已开启专注赏景模式' : '已退出专注赏景模式');
+    });
+
+    document.getElementById('musicPlayBtn').addEventListener('click', () => audioEngine.toggle());
+    document.getElementById('musicTrackSelect').addEventListener('change', e => {
+      if (audioEngine.isPlaying) {
+        audioEngine.playTrack(e.target.value);
+      }
+      showToast(`已切换音景：${e.target.options[e.target.selectedIndex].text}`);
+    });
+    document.getElementById('musicVolume').addEventListener('input', e => audioEngine.setVolume(Number(e.target.value)));
+
+    document.getElementById('viewTabStudy').addEventListener('click', () => {
+      state.activeView = 'study';
+      saveState();
+      renderViewTabs();
+    });
+    document.getElementById('viewTabCinema').addEventListener('click', () => {
+      state.activeView = 'cinema';
+      saveState();
+      renderViewTabs();
+      renderCinemaScenes();
+    });
+
+    document.getElementById('addTaskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('newTaskInput');
+      const title = input.value.trim();
+      if (!title) return;
+      getActiveSkill().tasks.push({ id: 't-' + Date.now(), title, duration: '5 分钟', done: false });
+      input.value = '';
+      saveState();
+      renderTasks();
+      showToast('已添加微任务');
+    });
+
+    const flashcardContainer = document.getElementById('flashcardContainer');
+    flashcardContainer.addEventListener('click', () => {
+      isCardFlipped = !isCardFlipped;
+      renderFlashcard();
+      maybeAutoSpeakCurrentFace();
+    });
+    flashcardContainer.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        isCardFlipped = !isCardFlipped;
+        renderFlashcard();
+        maybeAutoSpeakCurrentFace();
+      }
+    });
+
+    // 卡片正反面独立朗读按钮（阻止冒泡避免触发翻卡）
+    document.getElementById('cardFrontSpeakBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (card) speakText(card.front, { triggerBtn: e.currentTarget });
+    });
+    document.getElementById('cardFrontSlowBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (card) speakText(card.front, { rate: 0.75, triggerBtn: e.currentTarget });
+    });
+    document.getElementById('cardBackSpeakBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (card) speakText(card.example ? card.example : card.back, { triggerBtn: e.currentTarget });
+    });
+    document.getElementById('cardBackSlowBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (card) speakText(card.example ? card.example : card.back, { rate: 0.75, triggerBtn: e.currentTarget });
+    });
+
+    // 循环听读控制
+    document.getElementById('loopDeckBtn').addEventListener('click', startLoopDeck);
+    document.getElementById('stopLoopBtn').addEventListener('click', () => {
+      stopLoopDeck();
+      showToast('已停止循环听读');
+    });
+
+    document.getElementById('prevCardBtn').addEventListener('click', () => {
+      stopLoopDeck();
+      isCardFlipped = false;
+      currentCardIndex--;
+      renderFlashcard();
+      maybeAutoSpeakCurrentFace();
+    });
+    document.getElementById('nextCardBtn').addEventListener('click', () => {
+      stopLoopDeck();
+      isCardFlipped = false;
+      currentCardIndex++;
+      renderFlashcard();
+      maybeAutoSpeakCurrentFace();
+    });
+    document.getElementById('speakCardBtn').addEventListener('click', e => {
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (!card) return;
+      const text = isCardFlipped ? (card.example ? card.example : card.back) : card.front;
+      speakText(text, { triggerBtn: e.currentTarget });
+    });
+    document.getElementById('markMasteredBtn').addEventListener('click', () => {
+      stopLoopDeck();
+      const skill = getActiveSkill();
+      const card = skill.cards[currentCardIndex];
+      if (!card) return;
+      if (card.status !== 'mastered') state.stats.masteredToday = (state.stats.masteredToday || 0) + 1;
+      card.status = 'mastered';
+      saveState();
+      showToast('已标记为「已掌握」');
+      isCardFlipped = false;
+      currentCardIndex = (currentCardIndex + 1) % skill.cards.length;
+      renderAll();
+      maybeAutoSpeakCurrentFace();
+    });
+    document.getElementById('markReviewBtn').addEventListener('click', () => {
+      stopLoopDeck();
+      const skill = getActiveSkill();
+      const card = skill.cards[currentCardIndex];
+      if (!card) return;
+      card.status = 'review';
+      saveState();
+      showToast('已加入「需复习」');
+      isCardFlipped = false;
+      currentCardIndex = (currentCardIndex + 1) % skill.cards.length;
+      renderAll();
+      maybeAutoSpeakCurrentFace();
+    });
+    document.getElementById('prevCardBtn').addEventListener('click', () => { isCardFlipped = false; currentCardIndex--; renderFlashcard(); });
+    document.getElementById('nextCardBtn').addEventListener('click', () => { isCardFlipped = false; currentCardIndex++; renderFlashcard(); });
+    document.getElementById('speakCardBtn').addEventListener('click', () => {
+      const card = getActiveSkill().cards[currentCardIndex];
+      if (card) speakText(card.front);
+    });
+    document.getElementById('markMasteredBtn').addEventListener('click', () => {
+      const skill = getActiveSkill();
+      const card = skill.cards[currentCardIndex];
+      if (!card) return;
+      if (card.status !== 'mastered') state.stats.masteredToday = (state.stats.masteredToday || 0) + 1;
+      card.status = 'mastered';
+      saveState();
+      showToast('已标记为「已掌握」');
+      isCardFlipped = false;
+      currentCardIndex = (currentCardIndex + 1) % skill.cards.length;
+      renderAll();
+    });
+    document.getElementById('markReviewBtn').addEventListener('click', () => {
+      const skill = getActiveSkill();
+      const card = skill.cards[currentCardIndex];
+      if (!card) return;
+      card.status = 'review';
+      saveState();
+      showToast('已加入「需复习」');
+      isCardFlipped = false;
+      currentCardIndex = (currentCardIndex + 1) % skill.cards.length;
+      renderAll();
+    });
+
+    document.querySelectorAll('.timer-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopTimer();
+        timerSelectedMinutes = Number(btn.dataset.minutes);
+        timerRemainingSeconds = timerSelectedMinutes * 60;
+        document.querySelectorAll('.timer-preset').forEach(b => {
+          b.className = 'timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/75 text-slate-700 hover:bg-white cursor-pointer transition';
+        });
+        btn.className = 'timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-600 text-white cursor-pointer transition';
+        updateTimerDisplay();
+      });
+    });
+    document.getElementById('timerToggleBtn').addEventListener('click', () => {
+      if (timerIntervalId) { stopTimer(); return; }
+      document.getElementById('timerToggleBtn').textContent = '暂停';
+      timerIntervalId = setInterval(() => {
+        if (timerRemainingSeconds > 0) { timerRemainingSeconds--; updateTimerDisplay(); }
+        else { stopTimer(); showToast('🎉 本轮轻学习专注完成，休息一下吧！'); }
+      }, 1000);
+    });
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      stopTimer();
+      timerRemainingSeconds = timerSelectedMinutes * 60;
+      updateTimerDisplay();
+    });
+
+    // 添加新技能弹窗
+    const skillModal = document.getElementById('addSkillModal');
+    const toggleSkillModal = show => { skillModal.classList.toggle('hidden', !show); skillModal.classList.toggle('flex', show); };
+    document.getElementById('openAddSkillBtn').addEventListener('click', () => toggleSkillModal(true));
+    document.getElementById('closeAddSkillModal').addEventListener('click', () => toggleSkillModal(false));
+    document.getElementById('cancelAddSkillBtn').addEventListener('click', () => toggleSkillModal(false));
+    skillModal.addEventListener('click', e => { if (e.target === skillModal) toggleSkillModal(false); });
+
+    document.getElementById('addSkillForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('skillNameInput').value.trim();
+      if (!name) return;
+      const goal = Math.max(5, Number(document.getElementById('skillGoalInput').value) || 15);
+      const rawTasks = document.getElementById('skillTasksInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const rawCards = document.getElementById('skillCardsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+      const newSkill = {
+        id: 'skill-' + Date.now(),
+        name,
+        emoji: '🌱',
+        dailyGoalMinutes: goal,
+        tasks: rawTasks.length ? rawTasks.map((t, i) => ({ id: `t-${Date.now()}-${i}`, title: t, duration: '5 分钟', done: false })) : [{ id: `t-${Date.now()}-0`, title: `花 5 分钟了解「${name}」核心要点`, duration: '5 分钟', done: false }],
+        cards: rawCards.length ? rawCards.map((line, i) => {
+          const p = line.split('|');
+          return { id: `c-${Date.now()}-${i}`, front: (p[0] || line).trim(), pronunciation: '自定义闪卡', back: (p[1] || '在脑海里复述关键要点').trim(), example: '', status: 'new' };
+        }) : [],
+        scenes: []
+      };
+      state.skills.push(newSkill);
+      state.activeSkillId = newSkill.id;
+      currentCardIndex = 0;
+      isCardFlipped = false;
+      saveState();
+      document.getElementById('addSkillForm').reset();
+      toggleSkillModal(false);
+      renderAll();
+      showToast(`已创建新技能「${name}」`);
+    });
+
+    // 添加自定义影视情景弹窗
+    const sceneModal = document.getElementById('addSceneModal');
+    const toggleSceneModal = show => { sceneModal.classList.toggle('hidden', !show); sceneModal.classList.toggle('flex', show); };
+    document.getElementById('openAddSceneBtn').addEventListener('click', () => toggleSceneModal(true));
+    document.getElementById('closeAddSceneModal').addEventListener('click', () => toggleSceneModal(false));
+    document.getElementById('cancelAddSceneBtn').addEventListener('click', () => toggleSceneModal(false));
+    sceneModal.addEventListener('click', e => { if (e.target === sceneModal) toggleSceneModal(false); });
+
+    document.getElementById('addSceneForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('sceneTitleInput').value.trim();
+      const tag = document.getElementById('sceneTagInput').value.trim() || '原创剧情';
+      const summary = document.getElementById('sceneSummaryInput').value.trim();
+      const notes = document.getElementById('sceneNotesInput').value.trim();
+      const rawLines = document.getElementById('sceneLinesInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!title || rawLines.length === 0) return;
+
+      const lines = rawLines.map(line => {
+        const [left, zhPart] = line.split('|');
+        const colonIdx = (left || '').indexOf(':');
+        if (colonIdx > -1) {
+          return {
+            speaker: left.slice(0, colonIdx).trim(),
+            en: left.slice(colonIdx + 1).trim(),
+            zh: (zhPart || '').trim()
+          };
+        }
+        return { speaker: '台词', en: (left || '').trim(), zh: (zhPart || '').trim() };
+      });
+
+      const skill = getActiveSkill();
+      if (!skill.scenes) skill.scenes = [];
+      skill.scenes.unshift({ id: 'sc-' + Date.now(), title, tag, summary, lines, notes });
+      saveState();
+      document.getElementById('addSceneForm').reset();
+      toggleSceneModal(false);
+      renderCinemaScenes();
+      showToast(`已添加新情景「${title}」`);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

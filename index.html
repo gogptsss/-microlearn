@@ -278,7 +278,7 @@
               <p class="text-xs text-slate-600 mt-0.5">先回想答案，再点击卡片翻转验证</p>
             </div>
             <div class="flex items-center gap-2">
-              <span id="cardMasteryRate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">掌握率 0%（0/1）</span>
+              <!-- 双账本：已通与待验分开显示 --><span id="cardPassedCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">已通 0/0</span><span id="cardPendingCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amberwarm-100 text-amberwarm-700">待验 0</span><span id="cardMasteryRate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">掌握率 0%（0/1）</span>
               <span id="cardIndexLabel" class="text-xs font-medium text-slate-600 tabular-nums">1 / 1</span>
             </div>
           </div>
@@ -1167,7 +1167,7 @@
         document.getElementById('cardBackText').textContent = '—';
         document.getElementById('cardExample').textContent = '';
         document.getElementById('cardIndexLabel').textContent = '0 / 0';
-        document.getElementById('cardMasteryRate').textContent = '掌握率 0%';
+        document.getElementById('cardPassedCount').textContent = '已通 0/0'; document.getElementById('cardPendingCount').textContent = '待验 0'; document.getElementById('cardMasteryRate').textContent = '掌握率 0%（已掌握 0/0）';
         return;
       }
 
@@ -1176,7 +1176,7 @@
 
       const card = cards[currentCardIndex];
       const masteredCount = cards.filter(c => c.status === 'mastered').length;
-      document.getElementById('cardMasteryRate').textContent = `掌握率 ${Math.round((masteredCount / cards.length) * 100)}%`;
+      const pendingCount = cards.length - masteredCount; document.getElementById('cardPassedCount').textContent = `已通 ${masteredCount}/${cards.length}`; document.getElementById('cardPendingCount').textContent = `待验 ${pendingCount}`; document.getElementById('cardMasteryRate').textContent = `掌握率 ${Math.round((masteredCount / cards.length) * 100)}%（已掌握 ${masteredCount}/${cards.length}）`;
       document.getElementById('cardIndexLabel').textContent = `${currentCardIndex + 1} / ${cards.length}`;
       document.getElementById('cardFrontText').textContent = card.front;
       document.getElementById('cardPronunciation').textContent = card.pronunciation || '';
